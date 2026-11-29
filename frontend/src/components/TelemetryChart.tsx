@@ -1,18 +1,23 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import type { IncidentStatus, TelemetryResponse } from '../api/client';
 
 interface TelemetryChartProps {
-  status: 'incident' | 'verifying' | 'resolved';
+  status: IncidentStatus;
+  telemetry?: TelemetryResponse | null;
 }
 
-export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status }) => {
-  const latencyPoints = status === 'resolved'
+export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status, telemetry }) => {
+  const latencyPoints = telemetry?.latency_svg_points ?? (status === 'resolved'
     ? "0,128 60,126 120,129 170,127 195,50 230,34 280,42 330,36 380,44 400,46 425,98 455,124 500,128 560,126"
-    : "0,128 60,126 120,129 170,127 195,50 230,34 280,42 330,36 380,44 400,42 425,38 455,36 500,34 560,35";
+    : "0,128 60,126 120,129 170,127 195,50 230,34 280,42 330,36 380,44 400,42 425,38 455,36 500,34 560,35");
 
-  const errorPoints = status === 'resolved'
+  const errorPoints = telemetry?.error_svg_points ?? (status === 'resolved'
     ? "0,140 60,139 120,141 170,140 195,70 230,58 280,64 330,56 380,62 400,64 425,110 455,136 500,140 560,139"
-    : "0,140 60,139 120,141 170,140 195,70 230,58 280,64 330,56 380,62 400,60 425,56 455,54 500,52 560,53";
+    : "0,140 60,139 120,141 170,140 195,70 230,58 280,64 330,56 380,62 400,60 425,56 455,54 500,52 560,53");
+
+  const serviceName = telemetry?.service ?? 'checkout-api';
+  const regionName = telemetry?.region ?? 'us-east-1';
 
   return (
     <section className="bg-white border border-[#E2E8F0] rounded-2xl p-5 md:p-6 shadow-xs">
@@ -25,7 +30,7 @@ export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status }) => {
             </span>
           </h2>
           <p className="text-[12px] text-[#64748B] mt-0.5">
-            CloudWatch metric streams: checkout-api (Production us-east-1)
+            CloudWatch metric streams: {serviceName} (Production {regionName})
           </p>
         </div>
 

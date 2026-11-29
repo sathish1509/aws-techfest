@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { api } from '../api/client';
 
 export interface UserSession {
   id: string;
@@ -57,16 +58,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authModalTab, setAuthModalTab] = useState<'signin' | 'signup'>('signin');
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setUser(JSON.parse(stored));
+    let active = true;
+    const restoreSession = async () => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored) as UserSession;
+          setUser(parsed);
+          try {
+            const verified = (await api.getMe()) as UserSession;
+            if (active) saveUserSession(verified);
+          } catch {
+            // Backend rejected/expired token: clear stale session
+            if (active) {
+              setUser(null);
+              localStorage.removeItem(STORAGE_KEY);
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load session from localStorage', e);
+      } finally {
+        if (active) setIsLoading(false);
       }
-    } catch (e) {
-      console.error('Failed to load session from localStorage', e);
-    } finally {
-      setIsLoading(false);
-    }
+    };
+    void restoreSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const saveUserSession = (userData: UserSession) => {
@@ -89,40 +108,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithEmail = async (email: string, pass: string): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    // Realistic auth delay
-    await new Promise((res) => setTimeout(res, 600));
-
-    if (!email || !email.includes('@')) {
+    try {
+      const userData = (await api.login(email, pass)) as UserSession;
+      saveUserSession(userData);
       setIsLoading(false);
-      return { success: false, error: 'Please enter a valid email address.' };
-    }
-    if (!pass || pass.length < 6) {
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
       setIsLoading(false);
-      return { success: false, error: 'Password must be at least 6 characters.' };
+      return { success: false, error: err instanceof Error ? err.message : 'Login failed.' };
     }
-
-    const nameFromEmail = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-    const domain = email.split('@')[1];
-    const companyName = domain ? domain.split('.')[0].toUpperCase() : 'Enterprise Cloud';
-
-    const newUser: UserSession = {
-      id: `usr_${Math.random().toString(36).substring(2, 9)}`,
-      name: nameFromEmail || 'Engineering Lead',
-      email,
-      avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(nameFromEmail)}&backgroundColor=0F766E,2DD4BF`,
-      role: 'Staff Reliability Engineer',
-      company: companyName,
-      awsAccount: '7729-1920-5541',
-      awsRegion: 'us-east-1',
-      authProvider: 'email',
-      sessionToken: `mc_sess_${Math.random().toString(36).substring(2, 16)}`,
-      loginTime: new Date().toISOString(),
-    };
-
-    saveUserSession(newUser);
-    setIsLoading(false);
-    closeAuthModal();
-    return { success: true };
   };
 
   const signupWithEmail = async (
@@ -132,39 +127,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     company: string
   ): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 700));
-
-    if (!name.trim()) {
+    try {
+      const userData = (await api.signup(name, email, pass, company)) as UserSession;
+      saveUserSession(userData);
       setIsLoading(false);
-      return { success: false, error: 'Please provide your full name.' };
-    }
-    if (!email || !email.includes('@')) {
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
       setIsLoading(false);
-      return { success: false, error: 'Please enter a valid work email.' };
+      return { success: false, error: err instanceof Error ? err.message : 'Signup failed.' };
     }
-    if (!pass || pass.length < 8) {
-      setIsLoading(false);
-      return { success: false, error: 'Password must be at least 8 characters for enterprise security.' };
-    }
-
-    const newUser: UserSession = {
-      id: `usr_${Math.random().toString(36).substring(2, 9)}`,
-      name,
-      email,
-      avatar: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=0F766E,2DD4BF`,
-      role: 'Principal Cloud Architect',
-      company: company || 'Cloud DevOps',
-      awsAccount: '9920-4102-1823',
-      awsRegion: 'us-east-1',
-      authProvider: 'email',
-      sessionToken: `mc_sess_${Math.random().toString(36).substring(2, 16)}`,
-      loginTime: new Date().toISOString(),
-    };
-
-    saveUserSession(newUser);
-    setIsLoading(false);
-    closeAuthModal();
-    return { success: true };
   };
 
   const loginWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
@@ -217,11 +189,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginAsDemo = () => {
-    saveUserSession(DEMO_USER);
-    closeAuthModal();
+    setIsLoading(true);
+    void api
+      .demoLogin()
+      .then((session) => {
+        saveUserSession(session as UserSession);
+        closeAuthModal();
+      })
+      .catch(() => {
+        saveUserSession(DEMO_USER);
+        closeAuthModal();
+      })
+      .finally(() => setIsLoading(false));
   };
 
   const logout = () => {
+    void api.logout().catch(() => {});
     setUser(null);
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -234,6 +217,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) {
       const updated = { ...user, awsRegion: region };
       saveUserSession(updated);
+      void api
+        .updateRegion(region)
+        .then((res) => saveUserSession(res as UserSession))
+        .catch(() => {});
     }
   };
 

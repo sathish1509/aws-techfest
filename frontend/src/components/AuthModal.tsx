@@ -78,7 +78,7 @@ export const AuthModal: React.FC = () => {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ duration: 0.2 }}
-        className="bg-[#0D111A] border border-[#232B3A] rounded-2xl w-full max-w-[460px] shadow-2xl overflow-hidden relative text-white"
+        className="bg-[#0D111A] border border-[#232B3A] rounded-2xl w-full max-w-[460px] max-h-[92dvh] overflow-y-auto shadow-2xl relative text-white"
       >
         {/* Glow backdrop accent */}
         <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-teal-500/15 via-transparent to-transparent pointer-events-none"></div>

@@ -16,22 +16,57 @@ pids
 *.seed
 *.pid.lock
 
-# Dependency directories
+# Node / Frontend
 node_modules/
-jspm_packages/
-
-# Production build outputs
+**/node_modules/
 dist/
+**/dist/
 dist-ssr/
 build/
 *.local
+.vite/
+**/.vite/
+.eslintcache
+.parcel-cache
 
-# Environment variables
+# Python / uv / Backend
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+**/.venv/
+venv/
+.pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local SQLite database
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment variables (keep .env.example)
 .env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Terraform / Infra
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!*.tfvars.example
 
 # Editor directories and files
 .vscode/*
@@ -44,9 +79,3 @@ build/
 *.sln
 *.sw?
 Thumbs.db
-
-# Vite & build caches
-.vite/
-.eslintcache
-.parcel-cache
-

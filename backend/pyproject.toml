@@ -1,0 +1,27 @@
+[project]
+name = "mission-control-backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Surya P", email = "surya.pmain2005@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.44.13",
+    "deepdiff>=9.2.1",
+    "fastapi>=0.165.0",
+    "moto[cloudwatch,dynamodb,events,lambda,s3]>=5.2.6",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "python-dotenv>=1.2.4",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+mission-control-backend = "mission_control_backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
