@@ -10,7 +10,7 @@ export interface UserSession {
   company: string;
   awsAccount: string;
   awsRegion: string;
-  authProvider: 'google' | 'email' | 'github' | 'demo';
+  authProvider: 'aws_iam' | 'email' | 'github' | 'demo';
   sessionToken: string;
   loginTime: string;
 }
@@ -19,13 +19,33 @@ interface AuthContextType {
   user: UserSession | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  loginWithAwsIam: (payload: {
+    aws_access_key_id: string;
+    aws_secret_access_key: string;
+    aws_region: string;
+  }) => Promise<{ success: boolean; error?: string }>;
   loginWithEmail: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>;
   signupWithEmail: (name: string, email: string, pass: string, company: string) => Promise<{ success: boolean; error?: string }>;
-  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   loginWithGithub: () => Promise<{ success: boolean; error?: string }>;
   loginAsDemo: () => Promise<{ success: boolean; error?: string }>;
+  sendEmailOtp: (email: string, purpose: 'signin' | 'signup') => Promise<{
+    success: boolean;
+    message?: string;
+    delivery_mode?: 'smtp' | 'aws_ses' | 'dev_preview';
+    dev_otp?: string | null;
+    error?: string;
+  }>;
+  verifyEmailOtp: (payload: {
+    email: string;
+    code: string;
+    purpose: 'signin' | 'signup';
+    name?: string;
+    password?: string;
+    company?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   updateAwsRegion: (region: string) => void;
+  refreshUserSession: (updatedSession: UserSession) => void;
   isAuthModalOpen: boolean;
   openAuthModal: (initialTab?: 'signin' | 'signup') => void;
   closeAuthModal: () => void;
@@ -125,7 +145,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginWithOAuth = async (provider: 'google' | 'github'): Promise<{ success: boolean; error?: string }> => {
+  const loginWithOAuth = async (provider: 'github'): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
     try {
       const userData = (await api.oauthLogin(provider)) as UserSession;
@@ -139,9 +159,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginWithGoogle = () => loginWithOAuth('google');
-
   const loginWithGithub = () => loginWithOAuth('github');
+
+  const loginWithAwsIam = async (payload: {
+    aws_access_key_id: string;
+    aws_secret_access_key: string;
+    aws_region: string;
+  }): Promise<{ success: boolean; error?: string }> => {
+    setIsLoading(true);
+    try {
+      const userData = (await api.awsIamLogin(payload)) as UserSession;
+      saveUserSession(userData);
+      setIsLoading(false);
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
+      setIsLoading(false);
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'AWS IAM authentication failed.',
+      };
+    }
+  };
 
   const loginAsDemo = async (): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
@@ -178,19 +217,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshUserSession = (updatedSession: UserSession) => {
+    saveUserSession(updatedSession);
+  };
+
+  const sendEmailOtp = async (email: string, purpose: 'signin' | 'signup') => {
+    try {
+      const res = await api.sendOTP(email, purpose);
+      return {
+        success: res.success,
+        message: res.message,
+        delivery_mode: res.delivery_mode,
+        dev_otp: res.dev_otp,
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: err instanceof Error ? err.message : 'Failed to send verification code.',
+      };
+    }
+  };
+
+  const verifyEmailOtp = async (payload: {
+    email: string;
+    code: string;
+    purpose: 'signin' | 'signup';
+    name?: string;
+    password?: string;
+    company?: string;
+  }): Promise<{ success: boolean; error?: string }> => {
+    setIsLoading(true);
+    try {
+      const userData = (await api.verifyOTP(payload)) as UserSession;
+      saveUserSession(userData);
+      setIsLoading(false);
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
+      setIsLoading(false);
+      return { success: false, error: err instanceof Error ? err.message : 'OTP verification failed.' };
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated: !!user,
         isLoading,
+        loginWithAwsIam,
         loginWithEmail,
         signupWithEmail,
-        loginWithGoogle,
         loginWithGithub,
         loginAsDemo,
+        sendEmailOtp,
+        verifyEmailOtp,
         logout,
         updateAwsRegion,
+        refreshUserSession,
         isAuthModalOpen,
         openAuthModal,
         closeAuthModal,

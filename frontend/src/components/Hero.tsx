@@ -29,11 +29,13 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="mt-6 mx-auto max-w-[880px] text-[38px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.035em] leading-[1.05] text-white"
+          className="mt-7 mx-auto max-w-[920px] text-[40px] sm:text-[56px] md:text-[68px] font-extrabold tracking-[-0.04em] leading-[1.06] text-white"
         >
-          Fix incidents with recovery you can{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#FBBF24] relative inline-block">
-            verify first
+          Fix incidents with recovery{' '}
+          <span className="block sm:inline">you can{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#FBBF24] relative inline-block">
+              verify first
+            </span>
           </span>
         </motion.h1>
 
@@ -42,10 +44,31 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="mt-6 mx-auto max-w-[660px] text-[17px] sm:text-[19px] leading-[1.6] text-[#94A3B8]"
+          className="mt-6 mx-auto max-w-[680px] text-[17px] sm:text-[19px] leading-[1.65] text-[#94A3B8]"
         >
           Mission Control learns from real CloudTrail recoveries, discounts stale fixes against live Terraform drift, and proves every remediation inside an isolated AWS sandbox before anyone touches production.
         </motion.p>
+
+        {/* Trust / Feature Highlights Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.25 }}
+          className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] font-mono text-[#64748B]"
+        >
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Real-time CloudWatch Sync
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+            Amazon Bedrock Reasoning
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Zero-Risk Moto Sandbox
+          </span>
+        </motion.div>
 
         {/* Action Buttons */}
         <motion.div

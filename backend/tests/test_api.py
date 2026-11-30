@@ -152,7 +152,7 @@ def test_trigger_new_incident_creates_fresh_id_and_sandbox_run() -> None:
 
 
 def test_oauth_login_issues_valid_backend_session() -> None:
-    for provider in ("google", "github"):
+    for provider in ("github",):
         resp = client.post("/api/auth/oauth", json={"provider": provider})
         assert resp.status_code == 200
         data = resp.json()
@@ -169,7 +169,7 @@ def test_concurrent_dashboard_load_after_oauth_login() -> None:
     # Simulate cold-start server where Dashboard fires all 5 fetches in Promise.all
     store_module._store = None
 
-    oauth_resp = client.post("/api/auth/oauth", json={"provider": "google"})
+    oauth_resp = client.post("/api/auth/oauth", json={"provider": "github"})
     assert oauth_resp.status_code == 200
     token = oauth_resp.json()["sessionToken"]
     headers = {"Authorization": f"Bearer {token}"}

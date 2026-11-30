@@ -70,7 +70,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onBackToSite, onOpenSettin
       ]);
       setIncidents(allInc);
       setIncident(activeInc);
-      setStatus(activeInc.status);
+      setStatus(activeInc ? activeInc.status : 'resolved');
       setMemory(memData);
       setTelemetry(telData);
       setSandboxRuns(runsData);
@@ -396,17 +396,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ onBackToSite, onOpenSettin
         <header className="flex flex-wrap gap-4 items-center justify-between pb-4 border-b border-[#1E293B]">
           <div>
             <div className="text-[12px] text-[#64748B] flex items-center gap-1.5 font-mono font-medium">
-              <span>INCIDENTS</span>
+              <span>{incident ? 'ACTIVE INCIDENT' : 'AWS CLOUDWATCH'}</span>
               <span>/</span>
-              <span className="text-[#34D399] font-bold">{incident?.id ?? 'INC-2041'}</span>
+              <span className="text-[#34D399] font-bold">{incident ? incident.id : 'ALL SYSTEMS HEALTHY'}</span>
             </div>
 
             <div className="flex items-center gap-3 mt-1.5 flex-wrap">
               <h1 className="text-[24px] sm:text-[28px] font-extrabold tracking-tight text-white">
-                {incident?.title ?? 'checkout-api 5xx spike'}
+                {incident ? incident.title : 'AWS Environment Normal (0 Active Alarms)'}
               </h1>
 
-              {status === 'incident' && (
+              {!incident && (
+                <span className="bg-emerald-500/15 text-[#34D399] border border-emerald-500/40 rounded-full px-3 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-[0_0_14px_rgba(16,185,129,0.2)]">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
+                  NO INCIDENTS DETECTED
+                </span>
+              )}
+
+              {incident && status === 'incident' && (
                 <span className="bg-amber-500/15 text-[#FBBF24] border border-amber-500/40 rounded-full px-3 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-[0_0_14px_rgba(245,158,11,0.2)]">
                   <span className="relative flex h-2 w-2">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -415,19 +422,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onBackToSite, onOpenSettin
                   AWAITING APPROVAL
                 </span>
               )}
-              {status === 'verifying' && (
+              {incident && status === 'verifying' && (
                 <span className="bg-emerald-500/15 text-[#34D399] border border-emerald-500/40 rounded-full px-3 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-[0_0_14px_rgba(16,185,129,0.25)]">
                   <span className="w-2 h-2 rounded-full bg-[#10B981] animate-spin"></span>
                   APPLYING FIX...
                 </span>
               )}
-              {status === 'resolved' && (
+              {incident && status === 'resolved' && (
                 <span className="bg-emerald-500/15 text-[#34D399] border border-emerald-500/40 rounded-full px-3 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-[0_0_14px_rgba(16,185,129,0.2)]">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
                   RESOLVED &amp; VERIFIED
                 </span>
               )}
-              {status === 'escalated' && (
+              {incident && status === 'escalated' && (
                 <span className="bg-red-500/15 text-red-400 border border-red-500/40 rounded-full px-3 py-0.5 text-[11px] font-mono font-bold flex items-center gap-1.5 shadow-[0_0_14px_rgba(239,68,68,0.2)]">
                   <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                   ESCALATED TO TIER 3
@@ -632,14 +639,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ onBackToSite, onOpenSettin
           <div className="bg-[#0F1623] border border-[#1E293B] rounded-2xl p-4.5 transition-all hover:border-[#334155]">
             <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">Error rate (5xx)</div>
             <div className={`text-[28px] sm:text-[32px] font-extrabold font-mono mt-1 ${
-              status === 'resolved' ? 'text-[#34D399]' : 'text-red-400'
+              incident ? (status === 'resolved' ? 'text-[#34D399]' : 'text-red-400') : 'text-[#34D399]'
             }`}>
-              {incident ? `${incident.kpis.error_rate_pct}%` : status === 'resolved' ? '0.08%' : '14.2%'}
+              {incident ? `${incident.kpis.error_rate_pct}%` : '0.00%'}
             </div>
             <div className="text-[11px] font-mono text-[#64748B] mt-1 flex items-center justify-between">
               <span>threshold {incident?.kpis.error_threshold_pct ?? 5}%</span>
-              <span className={status === 'resolved' ? 'text-[#34D399] font-bold' : 'text-red-400 font-bold'}>
-                {status === 'resolved' ? 'HEALTHY' : `+${((incident?.kpis.error_rate_pct ?? 14.2) - (incident?.kpis.error_threshold_pct ?? 5)).toFixed(1)}% BREACH`}
+              <span className={incident ? (status === 'resolved' ? 'text-[#34D399] font-bold' : 'text-red-400 font-bold') : 'text-[#34D399] font-bold'}>
+                {incident ? (status === 'resolved' ? 'HEALTHY' : `+${((incident.kpis.error_rate_pct) - (incident.kpis.error_threshold_pct)).toFixed(1)}% BREACH`) : 'NORMAL (0 ALARMS)'}
               </span>
             </div>
           </div>
@@ -648,51 +655,45 @@ export const Dashboard: React.FC<DashboardProps> = ({ onBackToSite, onOpenSettin
           <div className="bg-[#0F1623] border border-[#1E293B] rounded-2xl p-4.5 transition-all hover:border-[#334155]">
             <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">p95 latency</div>
             <div className={`text-[28px] sm:text-[32px] font-extrabold font-mono mt-1 ${
-              status === 'resolved' ? 'text-[#34D399]' : 'text-[#FBBF24]'
+              incident ? (status === 'resolved' ? 'text-[#34D399]' : 'text-[#FBBF24]') : 'text-[#34D399]'
             }`}>
               {incident
                 ? incident.kpis.p95_latency_ms >= 1000
                   ? `${(incident.kpis.p95_latency_ms / 1000).toFixed(1)} s`
                   : `${incident.kpis.p95_latency_ms} ms`
-                : status === 'resolved'
-                ? '210 ms'
-                : '2.8 s'}
+                : '180 ms'}
             </div>
             <div className="text-[11px] font-mono text-[#64748B] mt-1 flex items-center justify-between">
               <span>baseline {incident?.kpis.latency_baseline_ms ?? 240} ms</span>
-              <span className={status === 'resolved' ? 'text-[#34D399] font-bold' : 'text-[#FBBF24] font-bold'}>
-                {status === 'resolved'
-                  ? 'OPTIMAL'
-                  : `${((incident?.kpis.p95_latency_ms ?? 2800) / (incident?.kpis.latency_baseline_ms ?? 240)).toFixed(1)}x SLOWER`}
+              <span className={incident ? (status === 'resolved' ? 'text-[#34D399] font-bold' : 'text-[#FBBF24] font-bold') : 'text-[#34D399] font-bold'}>
+                {incident ? (status === 'resolved' ? 'OPTIMAL' : `${((incident.kpis.p95_latency_ms) / (incident.kpis.latency_baseline_ms)).toFixed(1)}x SLOWER`) : 'OPTIMAL'}
               </span>
             </div>
           </div>
 
-          {/* KPI 3: Past match similarity */}
+          {/* KPI 3: CloudWatch Status */}
           <div className="bg-[#0F1623] border border-[#1E293B] rounded-2xl p-4.5 transition-all hover:border-[#334155]">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">Past match similarity</div>
-            <div className="text-[28px] sm:text-[32px] font-extrabold font-mono mt-1 text-sky-400">
-              {incident?.past_match.similarity.toFixed(2) ?? '0.91'}
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">CloudWatch Alarm Status</div>
+            <div className="text-[28px] sm:text-[32px] font-extrabold font-mono mt-1 text-[#34D399]">
+              {incident ? '1 IN ALARM' : '0 IN ALARM'}
             </div>
             <div className="text-[11px] font-mono text-[#64748B] mt-1 truncate">
-              {incident?.past_match.incident_id ?? 'INC-1187'} &middot; {incident?.past_match.age_label ?? '5 months ago'}
+              {incident ? `${incident.alarm_name}` : 'All CloudWatch alarms OK in ' + (user?.awsRegion ?? 'us-east-1')}
             </div>
           </div>
 
-          {/* KPI 4: Confidence after drift */}
+          {/* KPI 4: Infrastructure State */}
           <div className="bg-[#0F1623] border border-[#1E293B] rounded-2xl p-4.5 transition-all hover:border-[#334155]">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">Confidence after drift</div>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] font-semibold">Infrastructure Drift</div>
             <div className={`text-[28px] sm:text-[32px] font-extrabold font-mono mt-1 ${
-              (incident?.drift_report.is_above_threshold ?? true) ? 'text-[#34D399]' : 'text-[#FBBF24]'
+              incident ? ((incident.drift_report.is_above_threshold ?? true) ? 'text-[#34D399]' : 'text-[#FBBF24]') : 'text-[#34D399]'
             }`}>
-              {incident?.drift_report.final_confidence.toFixed(2) ?? '0.74'}
+              {incident ? `${incident.drift_report.final_confidence.toFixed(2)}` : '0 DRIFT'}
             </div>
             <div className="text-[11px] font-mono text-[#64748B] mt-1 flex items-center justify-between">
-              <span>decay -{incident?.drift_report.drift_penalty.toFixed(2) ?? '0.19'}</span>
-              <span className={(incident?.drift_report.is_above_threshold ?? true) ? 'text-[#34D399] font-bold' : 'text-[#FBBF24] font-bold'}>
-                {(incident?.drift_report.is_above_threshold ?? true)
-                  ? `SAFE >= ${incident?.drift_report.safe_threshold ?? 0.65}`
-                  : `BELOW ${incident?.drift_report.safe_threshold ?? 0.65}`}
+              <span>{incident ? `decay -${incident.drift_report.drift_penalty.toFixed(2)}` : 'Terraform state synced'}</span>
+              <span className="text-[#34D399] font-bold">
+                {incident ? (incident.drift_report.is_above_threshold ? `SAFE >= 0.65` : `BELOW 0.65`) : 'MATCHED'}
               </span>
             </div>
           </div>

@@ -112,15 +112,8 @@ class MissionControlStore:
         ]
         self._hydrate_real_aws_if_enabled()
         self._sandbox_runs: list[SandboxRun] = []
-        initial_incident = self._build_incident(
-            incident_id="INC-2041",
-            service="checkout-api",
-            region="us-east-1",
-            error_rate_pct=14.2,
-            p95_latency_ms=2800,
-        )
-        self._incidents: list[Incident] = [initial_incident]
-        self._active_incident: Incident = initial_incident
+        self._incidents: list[Incident] = []
+        self._active_incident: Incident | None = None
 
     def _hydrate_real_aws_if_enabled(self) -> None:
         """Initialize DynamoDB table, S3 snapshot bucket, and Bedrock probe when USE_REAL_AWS=true."""
@@ -296,7 +289,7 @@ class MissionControlStore:
     def list_incidents(self) -> list[Incident]:
         return self._incidents
 
-    def get_active_incident(self) -> Incident:
+    def get_active_incident(self) -> Incident | None:
         return self._active_incident
 
     def select_incident(self, incident_id: str) -> Incident:
@@ -426,6 +419,21 @@ class MissionControlStore:
         )
 
     def get_telemetry(self) -> TelemetryResponse:
+        if self._active_incident is None:
+            # Baseline normal healthy telemetry
+            points = [
+                TelemetryPoint(t=t, latency_ms=lat, error_rate_pct=err)
+                for t, lat, err in zip(TIME_LABELS, LATENCY_RESOLVED_POINTS, ERROR_RESOLVED_POINTS)
+            ]
+            return TelemetryResponse(
+                service="all-microservices",
+                region=get_settings().aws_region,
+                status="resolved",
+                points=points,
+                latency_svg_points=LATENCY_SVG_RESOLVED,
+                error_svg_points=ERROR_SVG_RESOLVED,
+            )
+
         resolved = self._active_incident.status == "resolved"
         base_latencies = LATENCY_RESOLVED_POINTS if resolved else LATENCY_INCIDENT_POINTS
         base_errors = ERROR_RESOLVED_POINTS if resolved else ERROR_INCIDENT_POINTS

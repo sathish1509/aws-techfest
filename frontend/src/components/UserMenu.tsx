@@ -99,9 +99,9 @@ export const UserMenu: React.FC<UserMenuProps> = ({ onOpenSettings, dark = false
                 <div className="overflow-hidden">
                   <div className="font-bold text-[14px] truncate flex items-center gap-1.5">
                     <span>{user.name}</span>
-                    {user.authProvider === 'google' && (
-                      <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-blue-950 text-blue-400 border border-blue-500/40">
-                        Google
+                    {user.authProvider === 'aws_iam' && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-teal-950 text-teal-400 border border-teal-500/40">
+                        AWS IAM
                       </span>
                     )}
                     {user.authProvider === 'github' && (

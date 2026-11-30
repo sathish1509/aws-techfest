@@ -109,6 +109,17 @@ export interface IntegrationsStatusResponse {
   s3: IntegrationServiceStatus;
 }
 
+export interface AWSAccountOverview {
+  account_id: string;
+  region: string;
+  active_alarms_count: number;
+  alarms: Array<{ name: string; state: string; metric: string }>;
+  lambda_functions_count: number;
+  dynamodb_tables: string[];
+  s3_buckets: string[];
+  status: 'healthy' | 'incident';
+}
+
 export interface MemoryOverview {
   total_indexed_actions: number;
   entries: MemoryEntry[];
@@ -201,6 +212,7 @@ export const api = {
   getSandboxRuns: () => request<SandboxRun[]>('/api/sandbox/runs'),
   getTelemetry: () => request<TelemetryResponse>('/api/telemetry'),
   getIntegrationsStatus: () => request<IntegrationsStatusResponse>('/api/integrations/status'),
+  getAWSOverview: () => request<AWSAccountOverview>('/api/aws/overview'),
   login: (email: string, password: string) =>
     request('/api/auth/login', {
       method: 'POST',
@@ -215,10 +227,43 @@ export const api = {
     request('/api/auth/demo', {
       method: 'POST',
     }),
-  oauthLogin: (provider: 'google' | 'github') =>
+  awsIamLogin: (payload: {
+    aws_access_key_id: string;
+    aws_secret_access_key: string;
+    aws_region: string;
+  }) =>
+    request('/api/auth/aws', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  oauthLogin: (provider: 'github') =>
     request('/api/auth/oauth', {
       method: 'POST',
       body: JSON.stringify({ provider }),
+    }),
+  sendOTP: (email: string, purpose: 'signin' | 'signup') =>
+    request<{
+      success: boolean;
+      email: string;
+      expires_in_seconds: number;
+      delivery_mode: 'smtp' | 'aws_ses' | 'dev_preview';
+      message: string;
+      dev_otp?: string | null;
+    }>('/api/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ email, purpose }),
+    }),
+  verifyOTP: (payload: {
+    email: string;
+    code: string;
+    purpose: 'signin' | 'signup';
+    name?: string;
+    password?: string;
+    company?: string;
+  }) =>
+    request('/api/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   getMe: () => request('/api/auth/me'),
   logout: () =>
@@ -229,5 +274,10 @@ export const api = {
     request('/api/auth/region', {
       method: 'PATCH',
       body: JSON.stringify({ region }),
+    }),
+  connectAWS: (payload: { aws_region: string; aws_access_key_id: string; aws_secret_access_key: string }) =>
+    request<{ success: boolean; account_id: string; arn: string; region: string; message: string }>('/api/integrations/aws/connect', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 };

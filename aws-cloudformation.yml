@@ -1,0 +1,88 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Mission Control - Full-Stack Production Deployment on AWS App Runner & S3'
+
+Parameters:
+  AwsAccessKeyId:
+    Type: String
+    Description: 'AWS Access Key ID for Mission Control services'
+    NoEcho: true
+  AwsSecretAccessKey:
+    Type: String
+    Description: 'AWS Secret Access Key for Mission Control services'
+    NoEcho: true
+  BedrockModelId:
+    Type: String
+    Default: 'amazon.nova-lite-v1:0'
+    Description: 'Amazon Bedrock Model ID'
+
+Resources:
+  # 1. DynamoDB Incident Memory Table
+  DynamoDBMemoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'mission-control-memory-${AWS::AccountId}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: MissionControl
+        - Key: Event
+          Value: AWSTechfest
+
+  # 2. S3 Bucket for Terraform Baseline Snapshots
+  TerraformSnapshotsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'mission-control-tf-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # 3. S3 Bucket for Frontend Hosting
+  FrontendHostingBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'mission-control-web-${AWS::AccountId}'
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+
+  # 4. Public Bucket Policy for Frontend Website
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendHostingBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicReadGetObject
+            Effect: Allow
+            Principal: '*'
+            Action: 's3:GetObject'
+            Resource: !Sub 'arn:aws:s3:::${FrontendHostingBucket}/*'
+
+Outputs:
+  FrontendWebsiteURL:
+    Description: 'Public URL of the Mission Control Web App'
+    Value: !GetAtt FrontendHostingBucket.WebsiteURL
+  DynamoDBTable:
+    Description: 'DynamoDB Memory Table Name'
+    Value: !Ref DynamoDBMemoryTable
+  S3TerraformBucket:
+    Description: 'S3 Terraform Snapshots Bucket Name'
+    Value: !Ref TerraformSnapshotsBucket
+

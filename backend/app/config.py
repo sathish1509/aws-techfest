@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     s3_terraform_bucket: str = "mission-control-terraform-snapshots"
     bedrock_model_id: str = "amazon.nova-lite-v1:0"
 
+    # Real-world Auth: Email OTP (SMTP / AWS SES)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_pass: str | None = None
+    smtp_from: str | None = None
+    ses_from_email: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

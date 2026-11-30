@@ -158,7 +158,30 @@ class LoginRequest(BaseModel):
 
 
 class OAuthLoginRequest(BaseModel):
-    provider: Literal["google", "github"]
+    provider: Literal["github"]
+
+
+class OTPSendRequest(BaseModel):
+    email: str
+    purpose: Literal["signin", "signup"] = "signin"
+
+
+class OTPSendResponse(BaseModel):
+    success: bool
+    email: str
+    expires_in_seconds: int
+    delivery_mode: Literal["smtp", "aws_ses", "dev_preview"]
+    message: str
+    dev_otp: str | None = None
+
+
+class OTPVerifyRequest(BaseModel):
+    email: str
+    code: str
+    purpose: Literal["signin", "signup"] = "signin"
+    name: str | None = None
+    password: str | None = None
+    company: str | None = None
 
 
 class SignupRequest(BaseModel):
@@ -172,6 +195,32 @@ class RegionUpdateRequest(BaseModel):
     region: str
 
 
+class AWSConnectRequest(BaseModel):
+    aws_region: str = "us-east-1"
+    aws_access_key_id: str
+    aws_secret_access_key: str
+    role_arn: str | None = None
+
+
+class AWSConnectResponse(BaseModel):
+    success: bool
+    account_id: str
+    arn: str
+    region: str
+    message: str
+
+
+class AWSAccountOverview(BaseModel):
+    account_id: str
+    region: str
+    active_alarms_count: int
+    alarms: list[dict[str, str]]
+    lambda_functions_count: int
+    dynamodb_tables: list[str]
+    s3_buckets: list[str]
+    status: Literal["healthy", "incident"]
+
+
 class UserSession(BaseModel):
     id: str
     name: str
@@ -181,6 +230,6 @@ class UserSession(BaseModel):
     company: str
     awsAccount: str
     awsRegion: str
-    authProvider: Literal["google", "email", "github", "demo"]
+    authProvider: Literal["aws_iam", "email", "github", "demo"]
     sessionToken: str
     loginTime: str

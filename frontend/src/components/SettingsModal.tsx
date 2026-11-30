@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Key, Check, Copy, Server, Cpu } from 'lucide-react';
+import { X, Key, Check, Copy, Server, Cpu, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, type IntegrationsStatusResponse } from '../api/client';
 
@@ -9,10 +9,18 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, refreshUserSession } = useAuth();
   const [copiedToken, setCopiedToken] = useState(false);
   const [indexedActions, setIndexedActions] = useState<number>(128);
   const [integrations, setIntegrations] = useState<IntegrationsStatusResponse | null>(null);
+
+  // Connect AWS State
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [awsRegion, setAwsRegion] = useState(user?.awsRegion || 'us-east-1');
+  const [awsAccessKey, setAwsAccessKey] = useState('');
+  const [awsSecretKey, setAwsSecretKey] = useState('');
+  const [connectMessage, setConnectMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [showConnectForm, setShowConnectForm] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !isAuthenticated) return;
@@ -37,6 +45,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     }
     setter(true);
     setTimeout(() => setter(false), 2000);
+  };
+
+  const handleConnectAWS = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!awsAccessKey.trim() || !awsSecretKey.trim()) {
+      setConnectMessage({ text: 'Please enter both AWS Access Key and Secret Key.', type: 'error' });
+      return;
+    }
+
+    setIsConnecting(true);
+    setConnectMessage(null);
+
+    try {
+      const res = await api.connectAWS({
+        aws_region: awsRegion.trim() || 'us-east-1',
+        aws_access_key_id: awsAccessKey.trim(),
+        aws_secret_access_key: awsSecretKey.trim(),
+      });
+
+      setConnectMessage({ text: res.message || 'AWS Account successfully verified & connected!', type: 'success' });
+      
+      // Update local session
+      refreshUserSession({
+        ...user,
+        awsAccount: res.account_id,
+        awsRegion: res.region,
+      });
+
+      // Refresh integration status
+      const updatedStatus = await api.getIntegrationsStatus();
+      setIntegrations(updatedStatus);
+
+      // Reset sensitive fields
+      setAwsSecretKey('');
+      setTimeout(() => {
+        setShowConnectForm(false);
+      }, 1500);
+    } catch (err) {
+      setConnectMessage({
+        text: err instanceof Error ? err.message : 'Failed to connect to AWS. Verify credentials and permissions.',
+        type: 'error',
+      });
+    } finally {
+      setIsConnecting(false);
+    }
   };
 
   return (
@@ -92,29 +145,128 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
           </div>
 
-          {/* AWS Credentials Connection */}
-          <div>
-            <div className="text-[13px] font-bold text-white mb-2 flex items-center gap-2">
-              <Server className="w-4 h-4 text-teal-400" />
-              <span>Connected AWS Architecture</span>
+          {/* Connected AWS Environment & Switch Button */}
+          <div className="bg-[#141A26] p-4 rounded-xl border border-[#222B3D]">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-[13px] font-bold text-white flex items-center gap-2">
+                <Server className="w-4 h-4 text-teal-400" />
+                <span>Monitored AWS Account</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowConnectForm(!showConnectForm)}
+                className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/30 hover:bg-teal-500/20 transition-colors"
+              >
+                {showConnectForm ? 'Cancel Edit' : '+ Connect Custom AWS'}
+              </button>
             </div>
 
-            <div className="space-y-2.5 font-mono text-[12px]">
-              <div className="p-3 rounded-xl bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
+            {/* AWS Account Details */}
+            <div className="space-y-2 font-mono text-[12px]">
+              <div className="p-2.5 rounded-lg bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
                 <span className="text-[#98A1B5]">AWS_ACCOUNT_ID:</span>
                 <span className="text-teal-300 font-semibold">{user.awsAccount}</span>
               </div>
-              <div className="p-3 rounded-xl bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
-                <span className="text-[#98A1B5]">AWS_DEFAULT_REGION:</span>
+              <div className="p-2.5 rounded-lg bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
+                <span className="text-[#98A1B5]">AWS_REGION:</span>
                 <span className="text-[#CBD3E3]">{user.awsRegion}</span>
               </div>
-              <div className="p-3 rounded-xl bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
+              <div className="p-2.5 rounded-lg bg-[#090C12] border border-[#1C212C] flex justify-between items-center">
                 <span className="text-[#98A1B5]">AWS_ROLE_ARN:</span>
-                <span className="text-[#CBD3E3] text-[11px] truncate max-w-[280px]">
-                  arn:aws:iam::{user.awsAccount.replace(/-/g, '')}:role/MissionControlRecoveryRole
+                <span className="text-[#CBD3E3] text-[11px] truncate max-w-[260px]">
+                  arn:aws:iam::{user.awsAccount.replace(/-/g, '')}:role/MissionControlRole
                 </span>
               </div>
             </div>
+
+            {/* Expandable Form: Connect Custom AWS Account */}
+            {showConnectForm && (
+              <form onSubmit={handleConnectAWS} className="mt-4 pt-4 border-t border-[#1C212C] space-y-3">
+                <div className="text-[12px] font-bold text-teal-400 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Enter Target AWS Account Credentials</span>
+                </div>
+                <p className="text-[11px] text-[#98A1B5]">
+                  Mission Control will authenticate via AWS STS to start monitoring CloudWatch alarms, telemetry, and infrastructure drift on your behalf.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-mono text-[#98A1B5] mb-1">AWS Region</label>
+                    <select
+                      value={awsRegion}
+                      onChange={(e) => setAwsRegion(e.target.value)}
+                      className="w-full bg-[#090C12] border border-[#232B3A] rounded-lg px-2.5 py-1.5 text-[12px] text-white focus:outline-none focus:border-teal-400"
+                    >
+                      <option value="us-east-1">us-east-1 (N. Virginia)</option>
+                      <option value="us-west-2">us-west-2 (Oregon)</option>
+                      <option value="ap-south-1">ap-south-1 (Mumbai)</option>
+                      <option value="eu-west-1">eu-west-1 (Ireland)</option>
+                      <option value="ap-southeast-1">ap-southeast-1 (Singapore)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-mono text-[#98A1B5] mb-1">AWS Access Key ID</label>
+                    <input
+                      type="text"
+                      placeholder="AKIA..."
+                      value={awsAccessKey}
+                      onChange={(e) => setAwsAccessKey(e.target.value)}
+                      className="w-full bg-[#090C12] border border-[#232B3A] rounded-lg px-2.5 py-1.5 text-[12px] text-white focus:outline-none focus:border-teal-400 font-mono"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-[#98A1B5] mb-1">AWS Secret Access Key</label>
+                  <input
+                    type="password"
+                    placeholder="••••••••••••••••••••••••••••••••"
+                    value={awsSecretKey}
+                    onChange={(e) => setAwsSecretKey(e.target.value)}
+                    className="w-full bg-[#090C12] border border-[#232B3A] rounded-lg px-2.5 py-1.5 text-[12px] text-white focus:outline-none focus:border-teal-400 font-mono"
+                    required
+                  />
+                </div>
+
+                {connectMessage && (
+                  <div
+                    className={`p-2.5 rounded-lg text-[11px] flex items-center gap-2 ${
+                      connectMessage.type === 'success'
+                        ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-rose-950/60 text-rose-300 border border-rose-500/30'
+                    }`}
+                  >
+                    {connectMessage.type === 'success' ? (
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                    )}
+                    <span>{connectMessage.text}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowConnectForm(false)}
+                    className="px-3 py-1.5 rounded-lg text-[12px] text-[#98A1B5] hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isConnecting}
+                    className="px-3 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-[#04201B] font-bold text-[12px] flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                  >
+                    {isConnecting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    <span>{isConnecting ? 'Validating STS...' : 'Verify & Monitor AWS'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {/* Amazon Bedrock, DynamoDB, S3 & CloudTrail status */}
@@ -200,4 +352,3 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     </div>
   );
 };
-
