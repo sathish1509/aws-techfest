@@ -4,6 +4,16 @@ Mission Control is an AWS Techfest prototype that automates cloud incident recov
 
 ---
 
+## Introduction Video
+
+<video src="./Video%20Project%20with%20Audio.mp4" controls width="100%">
+  Your browser does not support embedded videos.
+</video>
+
+> If the embedded player does not render in your viewer, [watch or download the introduction video](./Video%20Project%20with%20Audio.mp4).
+
+---
+
 ## Project Structure
 
 ```text
