@@ -6,23 +6,25 @@ import hmac
 import os
 from pathlib import Path
 import sqlite3
+import threading
 import uuid
 
 from app.config import get_settings
 from app.models import UserSession
 
 DB_PATH = Path(__file__).resolve().parents[2] / "mission_control.db"
+_db_lock = threading.Lock()
 
 
 def _get_conn() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_auth_db() -> None:
     """Create users and sessions tables if they do not exist, and seed demo SRE user."""
-    with _get_conn() as conn:
+    with _db_lock, _get_conn() as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
@@ -206,6 +208,74 @@ def login_demo_user() -> UserSession:
             "SELECT * FROM users WHERE email = ?",
             ("alex.rivers@cloudscale.io",),
         ).fetchone()
+        token, login_time = _create_session(conn, row["id"])
+        conn.commit()
+        return _row_to_session(row, token, login_time)
+
+
+_OAUTH_PROFILES: dict[str, dict[str, str]] = {
+    "google": {
+        "id": "usr_g_4910283",
+        "name": "Sarah Chen",
+        "email": "sarah.chen@googleworkspace.dev",
+        "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80",
+        "role": "VP of Cloud Infrastructure",
+        "company": "Apex Cloud Systems",
+        "aws_account": "4819-2091-8832",
+        "aws_region": "us-east-1",
+    },
+    "github": {
+        "id": "usr_gh_991823",
+        "name": "Marcus Vance",
+        "email": "m.vance@github-enterprise.org",
+        "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
+        "role": "Senior DevOps Architect",
+        "company": "Vance Data Dynamics",
+        "aws_account": "3182-9901-4421",
+        "aws_region": "us-west-2",
+    },
+}
+
+
+def login_oauth_user(provider: str) -> UserSession:
+    """Authenticate an OAuth demo persona and issue a real SQLite-backed session token."""
+    profile = _OAUTH_PROFILES.get(provider)
+    if profile is None:
+        raise ValueError(f"Unsupported OAuth provider: {provider}")
+
+    init_auth_db()
+    with _get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (profile["email"],),
+        ).fetchone()
+        if row is None:
+            conn.execute(
+                """
+                INSERT INTO users (
+                    id, name, email, password_hash, avatar, role, company,
+                    aws_account, aws_region, auth_provider, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    profile["id"],
+                    profile["name"],
+                    profile["email"],
+                    hash_password(f"oauth-{uuid.uuid4().hex}"),
+                    profile["avatar"],
+                    profile["role"],
+                    profile["company"],
+                    profile["aws_account"],
+                    profile["aws_region"],
+                    provider,
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM users WHERE email = ?",
+                (profile["email"],),
+            ).fetchone()
+
         token, login_time = _create_session(conn, row["id"])
         conn.commit()
         return _row_to_session(row, token, login_time)

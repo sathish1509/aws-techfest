@@ -8,9 +8,9 @@ interface CtaSectionProps {
 
 export const CtaSection: React.FC<CtaSectionProps> = ({ onOpenDashboard }) => {
   return (
-    <section id="cta" className="py-20 bg-[#F4F6F9]">
-      <div className="max-w-[1160px] mx-auto px-6">
-        <div className="bg-[#0B0F19] rounded-[28px] p-8 sm:p-14 md:p-16 text-center relative overflow-hidden shadow-2xl border border-[#1E293B] bg-[radial-gradient(700px_260px_at_50%_0,rgba(16,185,129,0.22),transparent)]">
+    <section id="cta" className="py-20 bg-[#070B12]">
+      <div className="max-w-[1180px] mx-auto px-6">
+        <div className="bg-[#0F1623] rounded-[28px] p-8 sm:p-14 md:p-16 text-center relative overflow-hidden shadow-2xl border border-[#1E293B] bg-[radial-gradient(700px_260px_at_50%_0,rgba(16,185,129,0.2),transparent)]">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#1E293B_1px,transparent_1px),linear-gradient(to_bottom,#1E293B_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-25 pointer-events-none"></div>
 
           <motion.div

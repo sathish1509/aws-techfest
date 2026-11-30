@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { X, Key, ShieldCheck, Database, Check, Copy, Server, Cpu } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Key, Check, Copy, Server, Cpu } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api, type IntegrationsStatusResponse } from '../api/client';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -8,14 +9,32 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [copiedToken, setCopiedToken] = useState(false);
-  const [copiedAwsKey, setCopiedAwsKey] = useState(false);
+  const [indexedActions, setIndexedActions] = useState<number>(128);
+  const [integrations, setIntegrations] = useState<IntegrationsStatusResponse | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) return;
+    let active = true;
+    void Promise.all([api.getMemory(), api.getIntegrationsStatus()])
+      .then(([mem, status]) => {
+        if (!active) return;
+        setIndexedActions(mem.total_indexed_actions);
+        setIntegrations(status);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isAuthenticated]);
 
   if (!isOpen || !user) return null;
 
   const handleCopy = (text: string, setter: (val: boolean) => void) => {
-    navigator.clipboard.writeText(text);
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).catch(() => {});
+    }
     setter(true);
     setTimeout(() => setter(false), 2000);
   };
@@ -98,28 +117,71 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
           </div>
 
-          {/* Amazon Bedrock & CloudTrail status */}
+          {/* Amazon Bedrock, DynamoDB, S3 & CloudTrail status */}
           <div>
-            <div className="text-[13px] font-bold text-white mb-2 flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-teal-400" />
-              <span>AI &amp; Data Pipeline Integrations</span>
+            <div className="text-[13px] font-bold text-white mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-teal-400" />
+                <span>AI &amp; Data Pipeline Integrations</span>
+              </div>
+              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                integrations?.use_real_aws
+                  ? 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30'
+                  : 'bg-amber-950/60 text-amber-300 border-amber-500/30'
+              }`}>
+                {integrations?.use_real_aws ? 'USE_REAL_AWS=true' : 'Local Moto Mode'}
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-[12px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
               <div className="p-3 rounded-xl bg-[#141A26] border border-[#222B3D]">
-                <div className="flex items-center justify-between text-[#98A1B5] text-[11px]">
-                  <span>CloudTrail Lake</span>
-                  <span className="text-emerald-400 font-bold">Connected</span>
+                <div className="flex items-center justify-between text-[#98A1B5] text-[11px] gap-2">
+                  <span>Amazon Bedrock</span>
+                  <span className={`font-mono font-bold ${
+                    integrations?.bedrock.connected ? 'text-emerald-400' : 'text-amber-300'
+                  }`}>
+                    {integrations?.bedrock.connected ? 'Connected (AWS)' : 'Local Fallback'}
+                  </span>
                 </div>
-                <div className="font-bold text-white mt-1 text-[13px]">128 Actions Mined</div>
+                <div className="font-mono font-bold text-white mt-1 text-[11px] truncate">
+                  {integrations?.bedrock.resource ?? 'amazon.nova-lite-v1:0'}
+                </div>
               </div>
 
               <div className="p-3 rounded-xl bg-[#141A26] border border-[#222B3D]">
-                <div className="flex items-center justify-between text-[#98A1B5] text-[11px]">
-                  <span>Amazon Bedrock</span>
-                  <span className="text-emerald-400 font-bold">Active</span>
+                <div className="flex items-center justify-between text-[#98A1B5] text-[11px] gap-2">
+                  <span>Amazon DynamoDB</span>
+                  <span className={`font-mono font-bold ${
+                    integrations?.dynamodb.connected ? 'text-emerald-400' : 'text-amber-300'
+                  }`}>
+                    {integrations?.dynamodb.connected ? 'Connected (AWS)' : 'Local Moto Mode'}
+                  </span>
                 </div>
-                <div className="font-bold text-white mt-1 text-[13px] truncate">Claude 3.5 Sonnet</div>
+                <div className="font-mono font-bold text-white mt-1 text-[11px] truncate">
+                  {integrations?.dynamodb.resource ?? 'mission-control-incident-memory'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#141A26] border border-[#222B3D]">
+                <div className="flex items-center justify-between text-[#98A1B5] text-[11px] gap-2">
+                  <span>Amazon S3</span>
+                  <span className={`font-mono font-bold ${
+                    integrations?.s3.connected ? 'text-emerald-400' : 'text-amber-300'
+                  }`}>
+                    {integrations?.s3.connected ? 'Connected (AWS)' : 'Local Moto Mode'}
+                  </span>
+                </div>
+                <div className="font-mono font-bold text-white mt-1 text-[11px] truncate">
+                  {integrations?.s3.resource ?? 'mission-control-terraform-snapshots'}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#141A26] border border-[#222B3D]">
+                <div className="flex items-center justify-between text-[#98A1B5] text-[11px] gap-2">
+                  <span>CloudTrail Memory</span>
+                  <span className="font-mono text-emerald-400 font-bold">Indexed</span>
+                </div>
+                <div className="font-bold text-white mt-1 text-[13px]">{indexedActions} Actions Mined</div>
               </div>
             </div>
           </div>

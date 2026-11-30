@@ -91,7 +91,7 @@ Copy the example environment file before starting the backend:
   ```powershell
   cd backend
   $env:PYTHONPATH = "."
-  uv run --no-project --with fastapi --with "uvicorn[standard]" --with pydantic-settings --with numpy --with boto3 --with moto --with python-dotenv python -m uvicorn app.main:app --reload --port 8000
+  uv run --no-project --with fastapi --with "uvicorn[standard]" --with pydantic-settings --with numpy --with deepdiff --with boto3 --with moto --with python-dotenv python -m uvicorn app.main:app --reload --port 8000
   ```
 
 Backend runs at `http://localhost:8000` (API docs at `http://localhost:8000/docs`).
@@ -126,7 +126,7 @@ Frontend runs at `http://localhost:3000` (Vite proxies all `/api/*` requests to 
   ```powershell
   cd backend
   $env:PYTHONPATH = "."
-  uv run --no-project --with pytest --with httpx --with fastapi --with pydantic-settings --with numpy --with boto3 --with moto --with python-dotenv python -m pytest -v
+  uv run --no-project --with pytest --with httpx --with fastapi --with pydantic-settings --with numpy --with deepdiff --with boto3 --with moto --with python-dotenv python -m pytest -v
   ```
 
 ### Frontend Production Build

@@ -75,16 +75,16 @@ export const HowItWorks: React.FC = () => {
   const [activeStep, setActiveStep] = useState(0);
 
   return (
-    <section className="py-24 bg-[#F4F6F9]" id="how">
-      <div className="max-w-[1160px] mx-auto px-6">
+    <section className="py-24 bg-[#0B0F17] border-b border-[#1E293B]" id="how">
+      <div className="max-w-[1180px] mx-auto px-6">
         <div className="max-w-[640px]">
-          <div className="text-[13px] font-bold text-[#10B981] tracking-[0.06em] uppercase">
-            How it works
+          <div className="text-[12px] font-mono font-bold text-[#34D399] tracking-[0.12em] uppercase">
+            Pipeline Architecture
           </div>
-          <h2 className="mt-2.5 mb-3.5 text-[28px] sm:text-[38px] font-bold tracking-[-0.025em] leading-[1.12] text-[#0F172A]">
+          <h2 className="mt-2.5 mb-3.5 text-[28px] sm:text-[38px] font-extrabold tracking-[-0.025em] leading-[1.12] text-white">
             From alarm to verified fix in four steps
           </h2>
-          <p className="text-[17px] text-[#64748B] leading-relaxed">
+          <p className="text-[17px] text-[#94A3B8] leading-relaxed">
             Every step is visible on the causal incident graph, so your team sees why a fix is recommended, not just what it is.
           </p>
         </div>
@@ -101,34 +101,36 @@ export const HowItWorks: React.FC = () => {
                 onClick={() => setActiveStep(idx)}
                 className={`p-6 rounded-2xl border transition-all cursor-pointer relative flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-white border-[#10B981] shadow-[0_12px_32px_rgba(16,185,129,0.12)] ring-2 ring-[#10B981]/20'
-                    : 'bg-white border-[#E2E8F0] hover:border-[#CBD5E1] hover:shadow-[0_10px_30px_rgba(15,23,42,0.04)]'
+                    ? 'bg-[#111827] border-[#10B981]/60 shadow-[0_0_28px_rgba(16,185,129,0.14)] ring-1 ring-[#10B981]/30'
+                    : 'bg-[#0F1623] border-[#1E293B] hover:border-[#334155] hover:bg-[#111827]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-                        isSelected ? 'bg-[#10B981] text-white' : 'bg-emerald-50 text-[#059669]'
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors ${
+                        isSelected
+                          ? 'bg-[#10B981]/20 text-[#34D399] border-[#10B981]/40'
+                          : 'bg-[#06090F] text-[#94A3B8] border-[#1E293B]'
                       }`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <span className="text-[12px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#F1F5F9] text-[#64748B]">
-                      Step {s.num}
+                    <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#06090F] border border-[#1E293B] text-[#94A3B8]">
+                      STEP 0{s.num}
                     </span>
                   </div>
 
-                  <h3 className="text-[18px] font-bold tracking-tight text-[#0F172A] mb-2">
+                  <h3 className="text-[18px] font-bold tracking-tight text-white mb-2">
                     {s.num}. {s.title}
                   </h3>
-                  <p className="text-[14px] text-[#64748B] leading-[1.6]">
+                  <p className="text-[14px] text-[#94A3B8] leading-[1.6]">
                     {s.desc}
                   </p>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-[12px] font-bold text-[#059669]">
-                  <span>Inspect Step {s.num} details</span>
+                <div className="mt-5 pt-4 border-t border-[#1E293B] flex items-center justify-between text-[12px] font-mono font-bold text-[#34D399]">
+                  <span>Inspect trace</span>
                   <ChevronRight className={`w-4 h-4 transition-transform ${isSelected ? 'rotate-90' : ''}`} />
                 </div>
               </motion.div>
@@ -137,15 +139,15 @@ export const HowItWorks: React.FC = () => {
         </div>
 
         {/* Interactive Step Deep-Dive Inspector (Obsidian Black) */}
-        <div className="mt-8 bg-[#0B0F19] rounded-2xl border border-[#1E293B] p-6 text-white overflow-hidden shadow-xl">
+        <div className="mt-8 bg-[#06090F] rounded-2xl border border-[#1E293B] p-6 text-white overflow-hidden shadow-2xl">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#1E293B]">
             <div className="flex items-center gap-3">
-              <span className="w-3 h-3 rounded-full bg-[#10B981] animate-pulse"></span>
-              <span className="font-mono text-[13px] text-[#CBD3E3]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981] animate-pulse"></span>
+              <span className="font-mono text-[13px] text-[#CBD5E1]">
                 Step {steps[activeStep].num}: {steps[activeStep].title} — Live Engine Trace
               </span>
             </div>
-            <span className="text-[12px] font-mono px-3 py-1 rounded-full bg-[#141B2D] border border-[#232B3A] text-[#10B981] font-bold">
+            <span className="text-[11px] font-mono px-3 py-1 rounded-full bg-[#111827] border border-[#1E293B] text-[#34D399] font-bold">
               {steps[activeStep].pill}
             </span>
           </div>
@@ -155,7 +157,7 @@ export const HowItWorks: React.FC = () => {
               <Terminal className="w-3.5 h-3.5 text-[#10B981]" />
               <span>{steps[activeStep].snippetTitle}</span>
             </div>
-            <pre className="p-4 rounded-xl bg-[#070A10] border border-[#171D29] font-mono text-[12px] sm:text-[13px] text-[#A6B4C9] overflow-x-auto leading-relaxed">
+            <pre className="p-4 rounded-xl bg-[#0B0F17] border border-[#1E293B] font-mono text-[12px] sm:text-[13px] text-[#CBD5E1] overflow-x-auto leading-relaxed">
               <code>{steps[activeStep].snippet}</code>
             </pre>
           </div>

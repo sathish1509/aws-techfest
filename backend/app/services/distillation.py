@@ -1,36 +1,37 @@
 """Causal Distillation Lambda service: distills resolved incidents into memory via Bedrock or local fallback."""
 
-import json
 from datetime import datetime, timezone
-
-import boto3
+from typing import Literal
 
 from app.config import get_settings
 from app.models import Incident, MemoryEntry
+from app.services.aws_clients import build_boto3_client
 
 
-def distill_incident_causality(incident: Incident) -> tuple[MemoryEntry, str]:
+def distill_incident_causality(incident: Incident) -> tuple[MemoryEntry, str, Literal["bedrock_live", "local_fallback"]]:
     """Extract cause-and-effect from CloudTrail/CloudWatch data and create a new memory entry."""
     settings = get_settings()
+    mode: Literal["bedrock_live", "local_fallback"] = "local_fallback"
 
-    if settings.use_real_aws and settings.aws_access_key_id and settings.aws_secret_access_key:
+    if settings.use_real_aws:
         try:
-            bedrock = boto3.client("bedrock-runtime", region_name=settings.aws_region)
+            bedrock = build_boto3_client("bedrock-runtime", settings)
             prompt = (
                 f"Distill root cause and verified recovery for incident {incident.id} "
                 f"on service {incident.service}. Fix applied: {incident.recommended_fix.title}. "
-                f"Return one concise sentence."
+                f"Confidence after drift: {incident.drift_report.final_confidence}. "
+                f"Return one concise SRE post-incident summary sentence."
             )
-            body = json.dumps(
-                {
-                    "anthropic_version": "bedrock-2023-05-31",
-                    "max_tokens": 120,
-                    "messages": [{"role": "user", "content": prompt}],
-                }
+            response = bedrock.converse(
+                modelId=settings.bedrock_model_id,
+                messages=[{"role": "user", "content": [{"text": prompt}]}],
+                inferenceConfig={"maxTokens": 120, "temperature": 0.2},
             )
-            response = bedrock.invoke_model(modelId=settings.bedrock_model_id, body=body)
-            payload = json.loads(response["body"].read())
-            note = payload["content"][0]["text"].strip()
+            note = response["output"]["message"]["content"][0]["text"].strip()
+            if not note:
+                note = _local_distillation_note(incident)
+            else:
+                mode = "bedrock_live"
         except Exception:
             note = _local_distillation_note(incident)
     else:
@@ -45,13 +46,14 @@ def distill_incident_causality(incident: Incident) -> tuple[MemoryEntry, str]:
         success_rate=1.0,
         last_used=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         source="causal_distillation",
+        distillation_mode=mode,
     )
-    return entry, note
+    return entry, note, mode
 
 
 def _local_distillation_note(incident: Incident) -> str:
     return (
-        f"Causal Distillation updated DynamoDB memory: {incident.service} 5xx spike "
+        f"Causal Distillation updated memory: {incident.service} 5xx spike "
         f"resolved via {incident.recommended_fix.action_name} "
         f"(confidence {incident.drift_report.final_confidence}, sandbox {incident.sandbox_run.passed_count}/{incident.sandbox_run.total_count})."
     )

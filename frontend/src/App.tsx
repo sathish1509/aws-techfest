@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -17,7 +17,13 @@ function MainApp() {
   const [view, setView] = useState<'landing' | 'dashboard'>('landing');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
-  const { isAuthenticated, openAuthModal } = useAuth();
+  const { isAuthenticated, isLoading, openAuthModal } = useAuth();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated && view === 'dashboard') {
+      setView('landing');
+    }
+  }, [isLoading, isAuthenticated, view]);
 
   const handleLaunchDashboard = () => {
     if (!isAuthenticated) {
@@ -28,7 +34,7 @@ function MainApp() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFBFC] text-[#0B1220] selection:bg-[#2DD4BF]/20 selection:text-[#0F766E]">
+    <div className="min-h-screen bg-[#0B0F17] text-[#F1F5F9] selection:bg-[#10B981]/25 selection:text-[#34D399]">
       {/* Modals */}
       <AuthModal />
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
@@ -50,7 +56,7 @@ function MainApp() {
             <ComparisonTable />
             <CtaSection onOpenDashboard={handleLaunchDashboard} />
           </main>
-          <Footer />
+          <Footer onOpenDemoModal={() => setIsDemoModalOpen(true)} />
         </>
       ) : (
         <Dashboard 

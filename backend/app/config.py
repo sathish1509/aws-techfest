@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     aws_secret_access_key: str | None = None
     dynamodb_memory_table: str = "mission-control-incident-memory"
     s3_terraform_bucket: str = "mission-control-terraform-snapshots"
-    bedrock_model_id: str = "anthropic.claude-3-5-sonnet-20241022-v2:0"
+    bedrock_model_id: str = "amazon.nova-lite-v1:0"
 
     model_config = SettingsConfigDict(
         env_file=".env",

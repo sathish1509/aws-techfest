@@ -12,6 +12,7 @@ export const DriftInspectorModal: React.FC<DriftInspectorModalProps> = ({ isOpen
   if (!isOpen) return null;
 
   const matchedId = driftReport?.matched_incident_id ?? 'INC-1187';
+  const terraformPath = driftReport?.terraform_path ?? 'modules/checkout/main.tf';
   const baseSim = driftReport?.base_similarity.toFixed(2) ?? '0.91';
   const penalty = driftReport?.drift_penalty.toFixed(2) ?? '0.19';
   const finalConf = driftReport?.final_confidence.toFixed(2) ?? '0.74';
@@ -65,7 +66,7 @@ resource "aws_lambda_function" "checkout_api" {
           <div>
             <div className="text-[12px] font-mono text-[#CBD3E3] font-semibold mb-2 flex items-center gap-2">
               <FileCode className="w-4 h-4 text-teal-400" />
-              <span>modules/checkout/main.tf &middot; AST Diff</span>
+              <span>{terraformPath} &middot; AST Diff</span>
             </div>
 
             <pre className="p-4 rounded-xl bg-[#090C12] border border-[#1A202C] font-mono text-[12px] text-[#C3CCE0] overflow-x-auto leading-relaxed">

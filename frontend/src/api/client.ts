@@ -9,6 +9,7 @@ export interface DriftChange {
 export interface DriftReport {
   incident_id: string;
   matched_incident_id: string;
+  terraform_path: string;
   base_similarity: number;
   drift_penalty: number;
   final_confidence: number;
@@ -78,6 +79,7 @@ export interface Incident {
   resolved_by: string | null;
   resolved_at: string | null;
   distillation_note: string | null;
+  distillation_mode?: 'bedrock_live' | 'local_fallback' | null;
 }
 
 export interface MemoryEntry {
@@ -89,6 +91,22 @@ export interface MemoryEntry {
   success_rate: number;
   last_used: string;
   source: 'cloudtrail_mined' | 'causal_distillation';
+  distillation_mode?: 'bedrock_live' | 'local_fallback';
+}
+
+export interface IntegrationServiceStatus {
+  connected: boolean;
+  mode: 'aws_live' | 'local_moto' | 'local_fallback';
+  label: string;
+  resource: string;
+}
+
+export interface IntegrationsStatusResponse {
+  use_real_aws: boolean;
+  region: string;
+  bedrock: IntegrationServiceStatus;
+  dynamodb: IntegrationServiceStatus;
+  s3: IntegrationServiceStatus;
 }
 
 export interface MemoryOverview {
@@ -127,13 +145,20 @@ function getStoredToken(): string | null {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getStoredToken();
+  const { headers: customHeaders, ...restInit } = init || {};
+  const mergedHeaders: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(customHeaders instanceof Headers
+      ? Object.fromEntries(customHeaders.entries())
+      : Array.isArray(customHeaders)
+      ? Object.fromEntries(customHeaders)
+      : customHeaders || {}),
+  };
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers || {}),
-    },
-    ...init,
+    ...restInit,
+    headers: mergedHeaders,
   });
 
   if (!res.ok) {
@@ -175,6 +200,7 @@ export const api = {
   getMemory: () => request<MemoryOverview>('/api/memory'),
   getSandboxRuns: () => request<SandboxRun[]>('/api/sandbox/runs'),
   getTelemetry: () => request<TelemetryResponse>('/api/telemetry'),
+  getIntegrationsStatus: () => request<IntegrationsStatusResponse>('/api/integrations/status'),
   login: (email: string, password: string) =>
     request('/api/auth/login', {
       method: 'POST',
@@ -188,6 +214,11 @@ export const api = {
   demoLogin: () =>
     request('/api/auth/demo', {
       method: 'POST',
+    }),
+  oauthLogin: (provider: 'google' | 'github') =>
+    request('/api/auth/oauth', {
+      method: 'POST',
+      body: JSON.stringify({ provider }),
     }),
   getMe: () => request('/api/auth/me'),
   logout: () =>

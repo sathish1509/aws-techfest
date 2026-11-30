@@ -1,41 +1,48 @@
 import React from 'react';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  onOpenDemoModal?: () => void;
+}
+
+export const Footer: React.FC<FooterProps> = ({ onOpenDemoModal }) => {
   return (
-    <footer className="border-t border-[#E4E8EF] py-10 bg-white">
-      <div className="max-w-[1160px] mx-auto px-6 flex flex-wrap justify-between items-center gap-6">
+    <footer className="border-t border-[#1E293B] py-10 bg-[#0B0F17]">
+      <div className="max-w-[1180px] mx-auto px-6 flex flex-wrap justify-between items-center gap-6">
         <div>
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-[#0F766E] flex items-center justify-center">
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center shadow-[0_0_12px_rgba(16,185,129,0.3)]">
               <svg width="14" height="14" viewBox="0 0 28 28" fill="none">
                 <path d="M8 15l4 4 8-9" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </div>
-            <span className="font-bold text-[15px] text-[#0B1220]">Mission Control</span>
-            <span className="text-[#9AA5BA]">&middot;</span>
-            <span className="text-[14px] text-[#4B5565]">Verified incident recovery on AWS</span>
+            <span className="font-bold text-[15px] text-white">Mission Control</span>
+            <span className="text-[#475569]">&middot;</span>
+            <span className="text-[13px] font-mono text-[#94A3B8]">Verified incident recovery on AWS</span>
           </div>
-          <div className="mt-2 text-[13px] text-[#6B7280]">
-            &copy; {new Date().getFullYear()} Mission Control Inc. Built for enterprise reliability.
+          <div className="mt-2 text-[12px] text-[#64748B]">
+            &copy; {new Date().getFullYear()} Mission Control. Built for AWS reliability engineering.
           </div>
         </div>
 
-        <nav className="flex items-center gap-1 text-[14px]">
-          <a href="#" className="px-3 py-1.5 rounded-lg text-[#4B5565] hover:text-[#0B1220] hover:bg-[#EEF1F6] transition-colors">
+        <nav className="flex items-center gap-1 text-[13px] font-medium">
+          <a href="#how" className="px-3 py-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-[#111827] transition-colors">
             Docs
           </a>
-          <a href="#" className="px-3 py-1.5 rounded-lg text-[#4B5565] hover:text-[#0B1220] hover:bg-[#EEF1F6] transition-colors">
+          <a href="#features" className="px-3 py-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-[#111827] transition-colors">
             Security &amp; SOC2
           </a>
-          <a href="#" className="px-3 py-1.5 rounded-lg text-[#4B5565] hover:text-[#0B1220] hover:bg-[#EEF1F6] transition-colors">
-            Privacy
+          <a href="#compare" className="px-3 py-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-[#111827] transition-colors">
+            Architecture
           </a>
-          <a href="#" className="px-3 py-1.5 rounded-lg text-[#4B5565] hover:text-[#0B1220] hover:bg-[#EEF1F6] transition-colors">
+          <button
+            type="button"
+            onClick={onOpenDemoModal}
+            className="px-3 py-1.5 rounded-lg text-[#34D399] hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+          >
             Contact
-          </a>
+          </button>
         </nav>
       </div>
     </footer>
   );
 };
-

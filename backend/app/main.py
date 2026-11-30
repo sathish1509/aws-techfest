@@ -10,8 +10,10 @@ from app.models import (
     ApproveFixRequest,
     DriftReport,
     Incident,
+    IntegrationsStatusResponse,
     LoginRequest,
     MemoryOverview,
+    OAuthLoginRequest,
     RegionUpdateRequest,
     RejectIncidentRequest,
     SandboxRun,
@@ -24,6 +26,7 @@ from app.services.auth import (
     get_session_user,
     init_auth_db,
     login_demo_user,
+    login_oauth_user,
     login_user,
     revoke_session,
     signup_user,
@@ -37,6 +40,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_auth_db()
+    get_store()
     yield
 
 
@@ -173,6 +177,11 @@ def get_telemetry(_user: UserSession = Depends(require_auth)) -> TelemetryRespon
     return get_store().get_telemetry()
 
 
+@app.get("/api/integrations/status", response_model=IntegrationsStatusResponse)
+def get_integrations_status(_user: UserSession = Depends(require_auth)) -> IntegrationsStatusResponse:
+    return get_store().get_integrations_status()
+
+
 # --- Auth & Session ---
 
 
@@ -199,6 +208,14 @@ def signup(payload: SignupRequest) -> UserSession:
 @app.post("/api/auth/demo", response_model=UserSession)
 def demo_login() -> UserSession:
     return login_demo_user()
+
+
+@app.post("/api/auth/oauth", response_model=UserSession)
+def oauth_login(payload: OAuthLoginRequest) -> UserSession:
+    try:
+        return login_oauth_user(payload.provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/auth/me", response_model=UserSession)

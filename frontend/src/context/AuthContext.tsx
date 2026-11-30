@@ -23,7 +23,7 @@ interface AuthContextType {
   signupWithEmail: (name: string, email: string, pass: string, company: string) => Promise<{ success: boolean; error?: string }>;
   loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
   loginWithGithub: () => Promise<{ success: boolean; error?: string }>;
-  loginAsDemo: () => void;
+  loginAsDemo: () => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   updateAwsRegion: (region: string) => void;
   isAuthModalOpen: boolean;
@@ -34,20 +34,6 @@ interface AuthContextType {
 }
 
 const STORAGE_KEY = 'mission_control_user_session';
-
-const DEMO_USER: UserSession = {
-  id: 'usr_8f2930a',
-  name: 'Alex Rivers',
-  email: 'alex.rivers@cloudscale.io',
-  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-  role: 'Lead Platform SRE',
-  company: 'CloudScale Technologies',
-  awsAccount: '8492-3810-4491',
-  awsRegion: 'us-east-1',
-  authProvider: 'demo',
-  sessionToken: 'mc_sess_live_99f381ad7209ec1b',
-  loginTime: new Date().toISOString(),
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -139,68 +125,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
+  const loginWithOAuth = async (provider: 'google' | 'github'): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    // Simulate real OAuth flow handshake delay
-    await new Promise((res) => setTimeout(res, 900));
-
-    const googleUser: UserSession = {
-      id: 'usr_g_4910283',
-      name: 'Sarah Chen',
-      email: 'sarah.chen@googleworkspace.dev',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80',
-      role: 'VP of Cloud Infrastructure',
-      company: 'Apex Cloud Systems',
-      awsAccount: '4819-2091-8832',
-      awsRegion: 'us-east-1',
-      authProvider: 'google',
-      sessionToken: 'mc_sess_google_auth_token_99a8',
-      loginTime: new Date().toISOString(),
-    };
-
-    saveUserSession(googleUser);
-    setIsLoading(false);
-    closeAuthModal();
-    return { success: true };
+    try {
+      const userData = (await api.oauthLogin(provider)) as UserSession;
+      saveUserSession(userData);
+      setIsLoading(false);
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
+      setIsLoading(false);
+      return { success: false, error: err instanceof Error ? err.message : `${provider} login failed.` };
+    }
   };
 
-  const loginWithGithub = async (): Promise<{ success: boolean; error?: string }> => {
+  const loginWithGoogle = () => loginWithOAuth('google');
+
+  const loginWithGithub = () => loginWithOAuth('github');
+
+  const loginAsDemo = async (): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 850));
-
-    const githubUser: UserSession = {
-      id: 'usr_gh_991823',
-      name: 'Marcus Vance',
-      email: 'm.vance@github-enterprise.org',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-      role: 'Senior DevOps Architect',
-      company: 'Vance Data Dynamics',
-      awsAccount: '3182-9901-4421',
-      awsRegion: 'us-west-2',
-      authProvider: 'github',
-      sessionToken: 'mc_sess_gh_sso_oauth_55b2',
-      loginTime: new Date().toISOString(),
-    };
-
-    saveUserSession(githubUser);
-    setIsLoading(false);
-    closeAuthModal();
-    return { success: true };
-  };
-
-  const loginAsDemo = () => {
-    setIsLoading(true);
-    void api
-      .demoLogin()
-      .then((session) => {
-        saveUserSession(session as UserSession);
-        closeAuthModal();
-      })
-      .catch(() => {
-        saveUserSession(DEMO_USER);
-        closeAuthModal();
-      })
-      .finally(() => setIsLoading(false));
+    try {
+      const session = (await api.demoLogin()) as UserSession;
+      saveUserSession(session);
+      setIsLoading(false);
+      closeAuthModal();
+      return { success: true };
+    } catch (err) {
+      setIsLoading(false);
+      return { success: false, error: err instanceof Error ? err.message : 'Demo login failed.' };
+    }
   };
 
   const logout = () => {

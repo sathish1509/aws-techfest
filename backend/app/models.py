@@ -16,6 +16,7 @@ class DriftChange(BaseModel):
 class DriftReport(BaseModel):
     incident_id: str
     matched_incident_id: str
+    terraform_path: str = "modules/checkout/main.tf"
     base_similarity: float
     drift_penalty: float
     final_confidence: float
@@ -85,6 +86,7 @@ class Incident(BaseModel):
     resolved_by: str | None = None
     resolved_at: str | None = None
     distillation_note: str | None = None
+    distillation_mode: Literal["bedrock_live", "local_fallback"] | None = None
 
 
 class MemoryEntry(BaseModel):
@@ -96,6 +98,22 @@ class MemoryEntry(BaseModel):
     success_rate: float
     last_used: str
     source: Literal["cloudtrail_mined", "causal_distillation"] = "cloudtrail_mined"
+    distillation_mode: Literal["bedrock_live", "local_fallback"] = "local_fallback"
+
+
+class IntegrationServiceStatus(BaseModel):
+    connected: bool
+    mode: Literal["aws_live", "local_moto", "local_fallback"]
+    label: str
+    resource: str
+
+
+class IntegrationsStatusResponse(BaseModel):
+    use_real_aws: bool
+    region: str
+    bedrock: IntegrationServiceStatus
+    dynamodb: IntegrationServiceStatus
+    s3: IntegrationServiceStatus
 
 
 class MemoryOverview(BaseModel):
@@ -137,6 +155,10 @@ class RejectIncidentRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class OAuthLoginRequest(BaseModel):
+    provider: Literal["google", "github"]
 
 
 class SignupRequest(BaseModel):

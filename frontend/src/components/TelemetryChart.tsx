@@ -20,68 +20,68 @@ export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status, telemetr
   const regionName = telemetry?.region ?? 'us-east-1';
 
   return (
-    <section className="bg-white border border-[#E2E8F0] rounded-2xl p-5 md:p-6 shadow-xs">
+    <section className="bg-[#0F1623] border border-[#1E293B] rounded-2xl p-5 md:p-6 shadow-xl">
       <div className="flex flex-wrap justify-between items-baseline gap-2 mb-4">
         <div>
-          <h2 className="text-[16px] font-bold text-[#0F172A] tracking-tight flex items-center gap-2">
+          <h2 className="text-[16px] font-bold text-white tracking-tight flex items-center gap-2">
             <span>Live Service Health</span>
-            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-[10px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#34D399] border border-emerald-500/30">
               10s Polling
             </span>
           </h2>
-          <p className="text-[12px] text-[#64748B] mt-0.5">
-            CloudWatch metric streams: {serviceName} (Production {regionName})
+          <p className="text-[12px] text-[#94A3B8] font-mono mt-0.5">
+            CloudWatch stream: {serviceName} ({regionName})
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-[12px]">
-          <div className="flex items-center gap-1.5 font-medium text-[#EF4444]">
+        <div className="flex items-center gap-4 text-[12px] font-mono">
+          <div className="flex items-center gap-1.5 font-medium text-red-400">
             <span className="w-2.5 h-2.5 rounded-sm bg-[#EF4444]"></span>
             <span>Error rate (5xx)</span>
           </div>
-          <div className="flex items-center gap-1.5 font-medium text-[#3B82F6]">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#3B82F6]"></span>
+          <div className="flex items-center gap-1.5 font-medium text-sky-400">
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#38BDF8]"></span>
             <span>p95 Latency</span>
           </div>
         </div>
       </div>
 
-      <div className="w-full relative">
+      <div className="w-full relative bg-[#06090F] rounded-xl border border-[#1E293B] p-3.5">
         <svg viewBox="0 0 560 175" className="w-full h-auto overflow-visible" role="img" aria-label="Live Telemetry Graph">
           {/* Horizontal Reference Lines */}
-          <g stroke="#F1F5F9" strokeWidth="1.5">
+          <g stroke="#1E293B" strokeWidth="1.25">
             <path d="M0 30H560" strokeDasharray="4 4" />
             <path d="M0 80H560" strokeDasharray="4 4" />
             <path d="M0 130H560" strokeDasharray="4 4" />
           </g>
 
           {/* Reference value labels */}
-          <text x="5" y="26" fontSize="9" fill="#94A3B8" fontFamily="JetBrains Mono, monospace">3.0 s / 20%</text>
-          <text x="5" y="76" fontSize="9" fill="#94A3B8" fontFamily="JetBrains Mono, monospace">1.5 s / 10%</text>
-          <text x="5" y="126" fontSize="9" fill="#94A3B8" fontFamily="JetBrains Mono, monospace">250 ms / 0%</text>
+          <text x="5" y="26" fontSize="9" fill="#64748B" fontFamily="JetBrains Mono, monospace">3.0 s / 20%</text>
+          <text x="5" y="76" fontSize="9" fill="#64748B" fontFamily="JetBrains Mono, monospace">1.5 s / 10%</text>
+          <text x="5" y="126" fontSize="9" fill="#64748B" fontFamily="JetBrains Mono, monospace">250 ms / 0%</text>
 
           {/* Service Broken Marker Line */}
-          <rect x="170" y="0" width="1.5" height="150" fill="#EF4444" opacity="0.4" />
-          <g transform="translate(140, 16)">
-            <rect x="-10" y="-12" width="80" height="18" rx="4" fill="#FEE2E2" />
-            <text x="30" y="0" fontSize="10" fill="#DC2626" textAnchor="middle" fontWeight="700" fontFamily="Inter, sans-serif">
+          <rect x="170" y="0" width="1.5" height="150" fill="#EF4444" opacity="0.5" />
+          <g transform="translate(135, 16)">
+            <rect x="-10" y="-12" width="90" height="18" rx="4" fill="#450A0A" stroke="#EF4444" strokeOpacity="0.4" />
+            <text x="35" y="0" fontSize="9.5" fill="#FCA5A5" textAnchor="middle" fontWeight="700" fontFamily="JetBrains Mono, monospace">
               Service broken
             </text>
           </g>
 
           {/* Target fix injection Marker Line */}
-          <rect x="400" y="0" width="1.5" height="150" fill="#10B981" opacity={status === 'resolved' ? 0.8 : 0.4} />
+          <rect x="400" y="0" width="1.5" height="150" fill="#10B981" opacity={status === 'resolved' ? 0.9 : 0.45} />
           <g transform="translate(405, 16)">
-            <rect x="0" y="-12" width="115" height="18" rx="4" fill="#DCFCE7" />
-            <text x="57" y="0" fontSize="10" fill="#15803D" textAnchor="middle" fontWeight="700" fontFamily="Inter, sans-serif">
+            <rect x="0" y="-12" width="128" height="18" rx="4" fill="#064E3B" stroke="#10B981" strokeOpacity="0.45" />
+            <text x="64" y="0" fontSize="9.5" fill="#6EE7B7" textAnchor="middle" fontWeight="700" fontFamily="JetBrains Mono, monospace">
               {status === 'resolved' ? 'Verified fix applied' : 'Target fix injection'}
             </text>
           </g>
 
-          {/* p95 Latency Polyline (Blue) */}
+          {/* p95 Latency Polyline */}
           <motion.polyline
             fill="none"
-            stroke="#3B82F6"
+            stroke="#38BDF8"
             strokeWidth="2.6"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -89,7 +89,7 @@ export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status, telemetr
             transition={{ duration: 0.9, ease: 'easeInOut' }}
           />
 
-          {/* Error Rate Polyline (Red) */}
+          {/* Error Rate Polyline */}
           <motion.polyline
             fill="none"
             stroke="#EF4444"
@@ -102,15 +102,15 @@ export const TelemetryChart: React.FC<TelemetryChartProps> = ({ status, telemetr
 
           {/* Critical points markers */}
           <circle cx="170" cy="127" r="4" fill="#EF4444" />
-          <circle cx="230" cy="34" r="4" fill="#3B82F6" />
+          <circle cx="230" cy="34" r="4" fill="#38BDF8" />
           {status === 'resolved' && (
             <circle cx="400" cy="46" r="4.5" fill="#10B981" className="animate-pulse" />
           )}
 
-          {/* Timeline labels at the bottom */}
-          <text x="0" y="168" fontSize="11" fill="#94A3B8" fontFamily="Inter, sans-serif">-10 min</text>
-          <text x="270" y="168" fontSize="11" fill="#94A3B8" fontFamily="Inter, sans-serif">-5 min</text>
-          <text x="535" y="168" fontSize="11" fill="#94A3B8" fontFamily="Inter, sans-serif">now</text>
+          {/* Timeline labels */}
+          <text x="0" y="168" fontSize="10" fill="#64748B" fontFamily="JetBrains Mono, monospace">-10m</text>
+          <text x="270" y="168" fontSize="10" fill="#64748B" fontFamily="JetBrains Mono, monospace">-5m</text>
+          <text x="535" y="168" fontSize="10" fill="#64748B" fontFamily="JetBrains Mono, monospace">now</text>
         </svg>
       </div>
     </section>

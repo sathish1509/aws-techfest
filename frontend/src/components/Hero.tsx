@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Shield, Sparkles, ArrowRight, Play, CheckCircle, Terminal, Layers } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { InteractivePreview } from './InteractivePreview';
 
 interface HeroProps {
@@ -9,17 +9,19 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
   return (
-    <section className="relative pt-20 pb-16 overflow-hidden bg-[radial-gradient(900px_380px_at_50%_-60px,#D1FAE5,transparent)]">
-      <div className="max-w-[1160px] mx-auto px-6 text-center">
+    <section className="relative pt-20 pb-20 overflow-hidden bg-[#0B0F17] telemetry-grid border-b border-[#1E293B]">
+      <div className="absolute inset-0 bg-[radial-gradient(900px_420px_at_50%_-40px,rgba(16,185,129,0.18),transparent),radial-gradient(600px_300px_at_80%_20%,rgba(245,158,11,0.08),transparent)] pointer-events-none"></div>
+
+      <div className="max-w-[1180px] mx-auto px-6 text-center relative z-10">
         {/* Floating pill badge */}
         <motion.div
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-sm border border-[#E2E8F0] rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-[#334155] shadow-xs hover:border-[#10B981]/50 transition-colors cursor-default"
+          className="inline-flex items-center gap-2 bg-[#111827]/90 backdrop-blur-md border border-[#1E293B] rounded-full px-4 py-1.5 text-[12px] font-mono font-semibold text-[#CBD5E1] shadow-lg hover:border-emerald-500/40 transition-colors cursor-default"
         >
-          <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981] animate-pulse"></span>
-          <span>Built on AWS CloudTrail, Bedrock &amp; Terraform</span>
+          <span className="w-2 h-2 rounded-full bg-[#10B981] shadow-[0_0_10px_#10B981] animate-pulse"></span>
+          <span>AWS CLOUDTRAIL &middot; TERRAFORM DRIFT &middot; MOTO SANDBOX</span>
         </motion.div>
 
         {/* Hero Title */}
@@ -27,24 +29,11 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="mt-6 mx-auto max-w-[860px] text-[36px] sm:text-[50px] md:text-[64px] font-extrabold tracking-[-0.035em] leading-[1.05] text-[#0F172A]"
+          className="mt-6 mx-auto max-w-[880px] text-[38px] sm:text-[52px] md:text-[64px] font-extrabold tracking-[-0.035em] leading-[1.05] text-white"
         >
           Fix incidents with recovery you can{' '}
-          <span className="text-[#10B981] relative inline-block">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#FBBF24] relative inline-block">
             verify first
-            <svg
-              className="absolute -bottom-2 left-0 w-full text-emerald-300/60 -z-10"
-              viewBox="0 0 300 12"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                d="M3 9C60 3 240 3 297 9"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
           </span>
         </motion.h1>
 
@@ -53,9 +42,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="mt-6 mx-auto max-w-[640px] text-[18px] sm:text-[19px] leading-[1.55] text-[#64748B]"
+          className="mt-6 mx-auto max-w-[660px] text-[17px] sm:text-[19px] leading-[1.6] text-[#94A3B8]"
         >
-          Mission Control learns from how your engineers actually recovered before, checks how much your infrastructure has drifted since, and tests the fix in a sandbox before anyone touches production.
+          Mission Control learns from real CloudTrail recoveries, discounts stale fixes against live Terraform drift, and proves every remediation inside an isolated AWS sandbox before anyone touches production.
         </motion.p>
 
         {/* Action Buttons */}
@@ -66,16 +55,17 @@ export const Hero: React.FC<HeroProps> = ({ onOpenDashboard }) => {
           className="flex flex-wrap gap-3.5 justify-center mt-8 items-center"
         >
           <button
+            type="button"
             onClick={onOpenDashboard}
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl font-bold text-[15px] text-white bg-[#10B981] hover:bg-[#059669] shadow-[0_2px_4px_rgba(16,185,129,0.2),0_8px_20px_rgba(16,185,129,0.25)] hover:shadow-[0_4px_24px_rgba(16,185,129,0.35)] active:scale-[0.98] transition-all cursor-pointer group"
+            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl font-bold text-[15px] text-[#04201B] bg-[#10B981] hover:bg-[#34D399] shadow-[0_0_28px_rgba(16,185,129,0.35)] active:scale-[0.98] transition-all cursor-pointer group"
           >
-            <span>Launch Live Incident Demo</span>
+            <span>Launch Incident Command Center</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
 
           <a
             href="#how"
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl font-bold text-[15px] text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] active:scale-[0.98] transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl font-bold text-[15px] text-[#E2E8F0] bg-[#111827] hover:bg-[#1E293B] border border-[#1E293B] hover:border-[#334155] active:scale-[0.98] transition-all cursor-pointer"
           >
             <span>See how it works</span>
           </a>

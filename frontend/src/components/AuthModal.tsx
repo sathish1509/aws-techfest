@@ -23,12 +23,14 @@ export const AuthModal: React.FC = () => {
   const [company, setCompany] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   if (!isAuthModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
 
     if (authModalTab === 'signin') {
       const res = await loginWithEmail(email, password);
@@ -56,6 +58,14 @@ export const AuthModal: React.FC = () => {
     const res = await loginWithGithub();
     if (!res.success) {
       setErrorMsg(res.error || 'GitHub SSO authentication failed.');
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setErrorMsg(null);
+    const res = await loginAsDemo();
+    if (!res.success) {
+      setErrorMsg(res.error || 'Demo login failed. Ensure the backend server is running.');
     }
   };
 
@@ -149,8 +159,10 @@ export const AuthModal: React.FC = () => {
               </div>
             </div>
             <button
-              onClick={loginAsDemo}
-              className="px-3 py-1.5 rounded-lg bg-[#2DD4BF] text-[#04201B] font-bold text-[12px] hover:bg-[#5EEAD4] shadow-sm transition-all shrink-0 cursor-pointer"
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={isLoading}
+              className="px-3 py-1.5 rounded-lg bg-[#2DD4BF] text-[#04201B] font-bold text-[12px] hover:bg-[#5EEAD4] disabled:opacity-60 shadow-sm transition-all shrink-0 cursor-pointer"
             >
               Demo Login
             </button>
@@ -208,11 +220,17 @@ export const AuthModal: React.FC = () => {
             </span>
           </div>
 
-          {/* Error Banner */}
+          {/* Error / Info Banners */}
           {errorMsg && (
             <div className="mb-4 p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-300 text-[12px] flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span>
               <span>{errorMsg}</span>
+            </div>
+          )}
+          {infoMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-[12px] flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>{infoMsg}</span>
             </div>
           )}
 
@@ -272,8 +290,15 @@ export const AuthModal: React.FC = () => {
                 {authModalTab === 'signin' && (
                   <button
                     type="button"
-                    onClick={() => alert('Password reset link sent to registered email address.')}
-                    className="text-[11px] text-teal-400 hover:text-teal-300 transition-colors"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      if (!email.trim()) {
+                        setErrorMsg('Enter your work email above first to request a password reset.');
+                        return;
+                      }
+                      setInfoMsg(`Password reset instructions sent to ${email.trim()}.`);
+                    }}
+                    className="text-[11px] text-teal-400 hover:text-teal-300 transition-colors cursor-pointer"
                   >
                     Forgot password?
                   </button>
